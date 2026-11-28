@@ -34,6 +34,7 @@
                   <p v-if="cameraStarting && !cameraError" class="text-center" role="status">Starting camera… If prompted, allow camera access.</p>
                   <qrcode-stream
                     v-if="!cameraError && pageVisible"
+                    ref="scanner"
                     :key="cameraKey"
                     :camera="camera"
                     @decode="onDecode"
@@ -328,6 +329,16 @@ export default {
       this.cameraStarting = this.camera !== "off";
       try {
         await promise;
+        if (attempt === this.cameraInitAttempt && this.camera !== "off") {
+          // Focus controls are optional; never prevent scanning if unavailable.
+          const video = this.$refs?.scanner?.$el.querySelector("video");
+          const track = video?.srcObject?.getVideoTracks()[0];
+          try {
+            if (track?.getCapabilities?.().focusMode?.includes("continuous")) {
+              await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+            }
+          } catch (_) { /* The camera can still scan using its default focus. */ }
+        }
       } catch (error) {
         if (attempt !== this.cameraInitAttempt) return;
         this.cameraError = "Unable to start the camera. Check camera permissions, then retry or enter the Hamper ID below.";

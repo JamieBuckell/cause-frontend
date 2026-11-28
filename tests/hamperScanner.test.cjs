@@ -104,3 +104,27 @@ test('camera restart preserves entered details and is blocked during a lookup', 
   state.retryCamera();
   assert.equal(state.cameraKey, 1);
 });
+
+test('camera requests continuous focus when supported without failing on rejected focus controls', async () => {
+  const { state } = fixture();
+  const constraints = [];
+  const track = {
+    getCapabilities: () => ({ focusMode: ['continuous', 'manual'] }),
+    applyConstraints: async value => { constraints.push(value); throw Error('unsupported'); },
+  };
+  state.$refs = { scanner: { $el: { querySelector: () => ({ srcObject: { getVideoTracks: () => [track] } }) } } };
+  await state.onInit(Promise.resolve());
+  assert.equal(constraints[0].advanced[0].focusMode, 'continuous');
+  assert.equal(state.cameraError, undefined);
+  assert.equal(state.cameraStarting, false);
+});
+
+test('camera does not send focus constraints when browser exposes no focus controls', async () => {
+  const { state } = fixture();
+  let applied = false;
+  const track = { getCapabilities: () => ({}), applyConstraints: async () => { applied = true; } };
+  state.$refs = { scanner: { $el: { querySelector: () => ({ srcObject: { getVideoTracks: () => [track] } }) } } };
+  await state.onInit(Promise.resolve());
+  assert.equal(applied, false);
+  assert.equal(state.cameraError, undefined);
+});
