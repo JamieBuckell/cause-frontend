@@ -348,7 +348,7 @@ export default {
     },
     searchKeys: {
       type: Array,
-      default: () => ["reference", "familyDetail", "nominatorDetail"],
+      default: () => ["reference", "familyDetail", "nominatorDetail", "donorEmail"],
     },
     options: {
       type: Object,
@@ -1163,6 +1163,12 @@ export default {
 
         familiesData = familiesResult?.data ?? [];
       }
+      const donorEmails = new Map(
+        (this.platformData?.donors ?? []).map((donor) => [
+          donor.GSI2PK,
+          donor.GSI3PK ?? "",
+        ])
+      );
       this.tableData = familiesData.map((f) => ({
         requestId: f?.GSI2PK ?? "",
         allocatedTo: f?.allocatedTo ?? "",
@@ -1171,6 +1177,7 @@ export default {
         reference: f?.SK ? f.GSI2SK.replace("SK#", "") : "",
         nominatorDetail: f?.nominatorDetail ?? "",
         donorDetail: f?.donorDetail ?? "",
+        donorEmail: donorEmails.get(f?.allocatedTo) ?? "",
         familyDetail: createFamilyDetail(f?.members),
         totalUnit: f?.totalUnit ?? 0,
         bagsReceived: f?.bagsReceived ?? 0,
