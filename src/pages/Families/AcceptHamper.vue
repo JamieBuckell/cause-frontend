@@ -31,9 +31,9 @@
                     <p>{{ cameraError }}</p>
                     <button type="button" class="btn btn-info" @click="retryCamera">Retry camera</button>
                   </div>
-                  <p v-if="cameraStarting && !cameraError" class="text-center" role="status">Starting camera… If prompted, allow camera access.</p>
+                  <p v-if="cameraStarting && !cameraError && !photoMode" class="text-center" role="status">Starting camera… If prompted, allow camera access.</p>
                   <qrcode-stream
-                    v-if="!cameraError && pageVisible"
+                    v-if="!cameraError && pageVisible && !photoMode"
                     ref="scanner"
                     :key="cameraKey"
                     :camera="camera"
@@ -54,17 +54,28 @@
                       />
                     </div>
                   </qrcode-stream>
-                  <div v-if="!cameraError" class="text-center mt-2">
+                  <div v-if="!cameraError && !photoMode" class="text-center mt-2">
                     <button
                       type="button"
                       class="btn btn-info"
                       :disabled="cameraStarting || decoding || loading || submitting || !pageVisible"
                       @click="retryCamera"
                     >Restart camera</button>
-                    <p class="small text-muted">If the picture stays blurry, move the phone slightly further away or restart the camera. Your entered details will be kept.</p>
+                    <p class="small text-muted">If the camera loses focus, move the phone further away or use Scan using a photo below.</p>
                   </div>
 
 
+                  <div class="text-center mt-2">
+                    <button type="button" class="btn btn-info" :disabled="decoding || loading || submitting" @click="togglePhotoMode">
+                      {{ photoMode ? 'Use live scanner' : 'Scan using a photo' }}
+                    </button>
+                    <div v-if="photoMode">
+                      <p>Take a photo of the QR code. In the phone's camera, tap the code to focus before taking the photo.</p>
+                      <label for="hamper-qr-photo">Photo of hamper QR code</label>
+                      <qrcode-capture id="hamper-qr-photo" :multiple="false" :disabled="decoding || loading || submitting || !campaignId" @detect="onPhotoDetect" @decode="onDecode" @click.native="$event.target.value = null" />
+                      <p v-if="photoError" role="alert">{{ photoError }}</p>
+                    </div>
+                  </div>
                   <br />
                   <l-alert
                     type="danger"
@@ -171,7 +182,7 @@ import AuthLayout from "src/pages/Dashboard/Pages/AuthLayout.vue";
 import { extend } from "vee-validate";
 import { required, email, min } from "vee-validate/dist/rules";
 import { checkHamper, recieveHamper, getScannerCampaign } from "@/api/families.api";
-import { QrcodeStream } from "vue-qrcode-reader";
+import { QrcodeStream, QrcodeCapture } from "vue-qrcode-reader";
 import LAlert from "src/components/Alert";
 import Swal from "sweetalert2";
 
@@ -184,6 +195,7 @@ export default {
     FadeRenderTransition,
     AuthLayout,
     QrcodeStream,
+    QrcodeCapture,
     LAlert,
   },
   data() {
@@ -192,6 +204,8 @@ export default {
       campaignName: "",
       campaignLoading: false,
       cameraError: "",
+      photoMode: false,
+      photoError: "",
       cameraStarting: true,
       cameraKey: 0,
       cameraInitAttempt: 0,
@@ -354,6 +368,23 @@ export default {
       this.camera = "auto";
       // Remount to release the old stream and open a fresh camera session.
       this.cameraKey += 1;
+    },
+    togglePhotoMode() {
+      if (this.decoding || this.loading || this.submitting) return;
+      this.cameraInitAttempt += 1;
+      this.photoMode = !this.photoMode;
+      this.photoError = "";
+      this.cameraStarting = false;
+      if (!this.photoMode) this.retryCamera();
+    },
+    async onPhotoDetect(promise) {
+      this.photoError = "";
+      try {
+        const result = await promise;
+        if (!result.content) this.photoError = "No QR code found. Take a closer, well-lit photo of the code or enter the Hamper ID below.";
+      } catch (_) {
+        this.photoError = "Unable to read this photo. Try taking another photo or enter the Hamper ID below.";
+      }
     },
     onVisibilityChange() {
       this.pageVisible = !document.hidden;

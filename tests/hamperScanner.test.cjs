@@ -128,3 +128,24 @@ test('camera does not send focus constraints when browser exposes no focus contr
   assert.equal(applied, false);
   assert.equal(state.cameraError, undefined);
 });
+
+test('photo fallback preserves hamper data and returning to live scanner starts a fresh session', () => {
+  const { state } = fixture();
+  state.togglePhotoMode();
+  assert.equal(state.photoMode, true);
+  assert.equal(state.hamperId, 'hc04hl012');
+  assert.equal(state.numberOfBags, 2);
+  state.togglePhotoMode();
+  assert.equal(state.photoMode, false);
+  assert.equal(state.cameraKey, 1);
+});
+
+test('unreadable photos give actionable feedback and a successful photo clears it', async () => {
+  const { state } = fixture();
+  await state.onPhotoDetect(Promise.resolve({ content: null }));
+  assert.match(state.photoError, /No QR code/);
+  await state.onPhotoDetect(Promise.reject(Error('image format')));
+  assert.match(state.photoError, /Unable to read/);
+  await state.onPhotoDetect(Promise.resolve({ content: 'HC04HL-012' }));
+  assert.equal(state.photoError, '');
+});
