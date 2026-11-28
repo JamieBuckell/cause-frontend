@@ -37,7 +37,8 @@
         <el-select
           class="select-default mb-0"
           v-model="dateChosen"
-          placeholder="Dates"
+          :placeholder="dateOptions.length ? 'Dates' : 'No receipt dates'"
+          :disabled="!dateOptions.length"
           filterable
           default-first-option
         >
@@ -85,6 +86,8 @@
   </div>
 </template>
 <script>
+import { getReceivedDates } from "./reportDates";
+import { listFamilies } from "@/api/families.api";
 import { getDropOffsReport, getAllDropOffsReport } from "@/api/reports.api";
 import { Select, Option } from "element-ui";
 export default {
@@ -100,20 +103,14 @@ export default {
       return this.$store.getters.getPlatformData;
     },
     dateOptions() {
-      switch (this.$store.getters.getActiveCampaign) {
-        case "CH25":
-          return ["20251205", "20251206", "20251207"];
-        case "CH24":
-          return ["20241206", "20241207", "20241208"];
-        default:
-          return ["20231201", "20231202", "20231203"];
-      }
+      return getReceivedDates(this.familiesData);
     },
   },
   data() {
     return {
       $Chartist: null,
       dateChosen: "",
+      familiesData: [],
       editTooltip: "Edit Task",
       deleteTooltip: "Remove",
       pieChart: {
@@ -212,6 +209,7 @@ export default {
   },
   methods: {
     async initDropOffsChart() {
+      if (!this.$Chartist) return;
       const dataDropOffs = {
         labels: [
           "0800",
@@ -261,18 +259,21 @@ export default {
         series: [],
       };
 
-      const reportRes = await getDropOffsReport(
-        this.$store.getters.getActiveCampaign,
-        this.dateChosen
-      );
+      if (this.dateChosen) {
+        const reportRes = await getDropOffsReport(
+          this.$store.getters.getActiveCampaign,
+          this.dateChosen
+        );
 
-      if (reportRes.data?.messages) {
-        this.messages = Object.keys(reportRes?.data?.messages).map((k) => ({
-          error: reportRes?.data?.messages[k],
-        }));
-      }
-      if (reportRes.status == 200) {
-        dataDropOffs.series = [reportRes.data.timeData];
+        if (reportRes.data?.messages) {
+          this.messages = Object.keys(reportRes?.data?.messages).map((k) => ({
+            error: reportRes?.data?.messages[k],
+          }));
+        }
+        if (reportRes.status == 200) {
+          dataDropOffs.series = [reportRes.data.timeData];
+        }
+
       }
 
       const optionsDropOffs = {
@@ -373,6 +374,13 @@ export default {
       );
     },
     async initCharts() {
+      const campaignId = this.activeCampaign;
+      const result = await listFamilies(campaignId);
+      if (campaignId !== this.activeCampaign) return;
+      this.familiesData = Array.isArray(result?.data) ? result.data : [];
+      if (!this.dateOptions.includes(this.dateChosen)) {
+        this.dateChosen = this.dateOptions[0] || "";
+      }
       await this.initDropOffsChart();
       await this.initAllDropOffsChart();
       // this.initStockChart();
@@ -380,11 +388,11 @@ export default {
       // this.initActivityChart();
     },
     async updateReportData() {
-      if (!this.activeCampaign) {
+      if (!this.activeCampaign || !this.$Chartist) {
         return;
       }
 
-      return;
+      await this.initCharts();
     },
   },
   async mounted() {

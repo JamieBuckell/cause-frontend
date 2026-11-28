@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import { getReceivedDates } from "./reportDates";
 import { listFamilies } from "@/api/families.api";
 import { Select, Option } from "element-ui";
 import BagsChart from "./Charts/BagsChart.vue";
@@ -69,14 +70,7 @@ export default {
       return this.$store.getters.getActiveCampaign;
     },
     dateOptions() {
-      switch (this.$store.getters.getActiveCampaign) {
-        case "CH25":
-          return ["", "20251204", "20251205", "20251206", "20251207"];
-        case "CH24":
-          return ["", "20241206", "20241207", "20241208"];
-        default:
-          return ["", "20231201", "20231202", "20231203"];
-      }
+      return ["", ...getReceivedDates(this.familiesData)];
     },
   },
   data() {
@@ -99,6 +93,7 @@ export default {
   },
   watch: {
     async dateChosen() {
+      if (!this.$Chartist) return;
       // When the date changes, rebuild charts + totals
       this.isLoading = true;
       await this.initCharts();
@@ -110,15 +105,15 @@ export default {
   },
   methods: {
     async getFamiliesData() {
-      const familiesResult = await listFamilies(
-        this.$store.getters.getActiveCampaign
-      );
+      const campaignId = this.activeCampaign;
+      const familiesResult = await listFamilies(campaignId);
+      if (campaignId !== this.activeCampaign) return;
 
-      this.familiesData = familiesResult?.data ?? [];
+      this.familiesData = Array.isArray(familiesResult?.data) ? familiesResult.data : [];
     },
     getSelectedDateString() {
       if (!this.dateChosen) return null;
-      // dateChosen is in form "20251205" -> convert to "2025-12-05"
+      // Convert YYYYMMDD to YYYY-MM-DD.
       const y = this.dateChosen.slice(0, 4);
       const m = this.dateChosen.slice(4, 6);
       const d = this.dateChosen.slice(6, 8);
@@ -270,10 +265,19 @@ export default {
     },
 
     async updateReportData() {
-      if (!this.activeCampaign) {
+      if (!this.activeCampaign || !this.$Chartist) {
         return;
       }
-      await this.initCharts();
+      this.isLoading = true;
+      try {
+        const campaignId = this.activeCampaign;
+        await this.getFamiliesData();
+        if (campaignId !== this.activeCampaign) return;
+        if (!this.dateOptions.includes(this.dateChosen)) this.dateChosen = "";
+        await this.initCharts();
+      } finally {
+        this.isLoading = false;
+      }
     },
   },
   async mounted() {

@@ -6,7 +6,8 @@
         <el-select
           class="select-default mb-0"
           v-model="dateChosen"
-          placeholder="Dates"
+          :placeholder="dateOptions.length ? 'Dates' : 'No receipt dates'"
+          :disabled="!dateOptions.length"
           filterable
           default-first-option
         >
@@ -54,6 +55,7 @@
   </div>
 </template>
 <script>
+import { getReceivedDates } from "./reportDates";
 import { listFamilies } from "@/api/families.api";
 import { Select, Option } from "element-ui";
 
@@ -70,14 +72,7 @@ export default {
       return this.$store.getters.getPlatformData;
     },
     dateOptions() {
-      switch (this.$store.getters.getActiveCampaign) {
-        case "CH25":
-          return ["20251204", "20251205", "20251206", "20251207"];
-        case "CH24":
-          return ["20241206", "20241207", "20241208"];
-        default:
-          return ["20231201", "20231202", "20231203"];
-      }
+      return getReceivedDates(this.familiesData);
     },
   },
   data() {
@@ -246,17 +241,19 @@ export default {
       if (!force && this.familiesData && this.familiesData.length) {
         return;
       }
-      const res = await listFamilies(this.$store.getters.getActiveCampaign);
+      const campaignId = this.activeCampaign;
+      const res = await listFamilies(campaignId);
+      if (campaignId !== this.activeCampaign) return;
       if (res?.data?.messages) {
         this.messages = Object.keys(res.data.messages).map((k) => ({
           error: res.data.messages[k],
         }));
       }
-      this.familiesData = res?.data ?? [];
+      this.familiesData = Array.isArray(res?.data) ? res.data : [];
     },
 
     async initDropOffsChart() {
-      await this.fetchFamilies();
+      if (!this.$Chartist) return;
 
       const dataDropOffs = {
         labels: this.buildDropoffLabels(),
@@ -320,7 +317,7 @@ export default {
     },
 
     async initAllDropOffsChart() {
-      await this.fetchFamilies();
+      if (!this.$Chartist) return;
 
       const dataAllDropOffs = {
         labels: this.buildDropoffLabels(),
@@ -380,19 +377,27 @@ export default {
     },
 
     async initCharts() {
-      await this.fetchFamilies(true); // force refresh for current campaign
+      const campaignId = this.activeCampaign;
+      await this.fetchFamilies(true); // refresh for current campaign
+      if (campaignId !== this.activeCampaign) return;
+      if (!this.dateOptions.includes(this.dateChosen)) {
+        this.dateChosen = this.dateOptions[0] || "";
+      }
       await this.initDropOffsChart();
       await this.initAllDropOffsChart();
     },
 
     async updateReportData() {
-      if (!this.activeCampaign) {
+      if (!this.activeCampaign || !this.$Chartist) {
         return;
       }
       this.isLoading = true;
       this.familiesData = [];
-      await this.initCharts();
-      this.isLoading = false;
+      try {
+        await this.initCharts();
+      } finally {
+        this.isLoading = false;
+      }
     },
   },
   async mounted() {
@@ -403,7 +408,6 @@ export default {
       const chartist = await import("chartist");
       this.$Chartist = chartist.default ? chartist.default : chartist;
 
-      this.dateChosen = this.dateOptions[0]; // pick first date by default
       await this.initCharts();
 
       this.isLoading = false;
