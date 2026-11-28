@@ -471,7 +471,8 @@ export default {
         ignoreLocation: true,
         includeScore: true,
         includeMatches: true,
-        shouldSort: true,
+        // Search filters the list without replacing its selected sort order.
+        shouldSort: false,
         useExtendedSearch: true,
         keys: this.options.searchKeys,
       });

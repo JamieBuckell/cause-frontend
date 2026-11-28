@@ -6,7 +6,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../src/components/Cards/ListingsPage.vue'), 'utf8')
   .split('<script>')[1].split('</script>')[0]
   .replace(/^import .*;\n/gm, '').replace('export default', 'globalThis.component =');
-const context = { Vue: { prototype: {} }, MessageBox: {}, Dialog: {}, Select: {}, Option: {}, Table: {}, TableColumn: {}, LPagination: {}, NominatorDetail: {}, DonorDetail: {} };
+const context = { Fuse: require('fuse.js'), Vue: { prototype: {} }, MessageBox: {}, Dialog: {}, Select: {}, Option: {}, Table: {}, TableColumn: {}, LPagination: {}, NominatorDetail: {}, DonorDetail: {} };
 vm.runInNewContext(source, context);
 const component = context.component;
 function setup(rows) {
@@ -49,4 +49,19 @@ test('filters reset the page and a search without matches has zero entries', () 
   state.fuseSearch = { search: () => [] };
   assert.equal(state.total, 0);
   assert.equal(state.queriedData.length, 0);
+});
+
+test('search preserves selected reference order even when a later row matches more fields', () => {
+  const rows = ['ED40JW-001', 'ED40JW-002', 'ED40JW-014'].map(reference => ({
+    reference,
+    familyDetail: reference.endsWith('014') ? 'ED40JW' : 'Family',
+  }));
+  const { state } = setup(rows);
+  state.options = { searchKeys: ['reference', 'familyDetail'] };
+  state.initFuse();
+  state.searchQuery = 'ED40JW';
+  assert.deepEqual(Array.from(state.filteredData, row => row.reference), rows.map(row => row.reference));
+  state.tableData = [...rows].reverse();
+  state.initFuse();
+  assert.deepEqual(Array.from(state.filteredData, row => row.reference), [...rows].reverse().map(row => row.reference));
 });
