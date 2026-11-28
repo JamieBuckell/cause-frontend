@@ -5,8 +5,13 @@ let intervalId;
 let checkInProgress = false;
 let promptedVersion = null;
 
+const isScannerPage = () => {
+  const path = window.location.pathname.replace(/\/+$/, "");
+  return path === "/hampers/scan" || path === "/volunteers/hampers";
+};
+
 const checkForUpdate = async () => {
-  if (checkInProgress || !currentVersion) {
+  if (checkInProgress || !currentVersion || isScannerPage()) {
     return;
   }
 
@@ -23,6 +28,7 @@ const checkForUpdate = async () => {
 
     const { version } = await response.json();
     if (
+      isScannerPage() ||
       !version ||
       version === currentVersion ||
       version === promptedVersion

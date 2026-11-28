@@ -71,8 +71,11 @@ export default {
     platformData() {
       return this.$store.getters.getPlatformData;
     },
+    dropOffFamilies() {
+      return this.familiesData.filter((family) => family?.receiveStatus !== "direct-hamper");
+    },
     dateOptions() {
-      return getReceivedDates(this.familiesData);
+      return getReceivedDates(this.dropOffFamilies);
     },
   },
   data() {
@@ -285,7 +288,7 @@ export default {
       const seriesValues = this.buildEmptyTimeSeries();
       const startMinutes = 8 * 60;
 
-      this.familiesData.forEach((f) => {
+      this.dropOffFamilies.forEach((f) => {
         const received = f?.receivedDate;
         if (!received) return;
 
@@ -327,7 +330,7 @@ export default {
       const startMinutes = 8 * 60;
       const perDate = {}; // { 'YYYY-MM-DD': [counts per slot] }
 
-      this.familiesData.forEach((f) => {
+      this.dropOffFamilies.forEach((f) => {
         const received = f?.receivedDate;
         if (!received) return;
 

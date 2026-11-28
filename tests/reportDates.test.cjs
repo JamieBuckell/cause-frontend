@@ -15,6 +15,7 @@ function component(name, overrides = {}) {
 function stateFor(page) {
   const state = Object.assign(page.data(), page.methods, { activeCampaign: 'NEW', $Chartist: { Line() {} } });
   Object.defineProperty(state, 'dateOptions', { get: () => page.computed.dateOptions.call(state) });
+  if (page.computed.dropOffFamilies) Object.defineProperty(state, 'dropOffFamilies', { get: () => page.computed.dropOffFamilies.call(state) });
   return state;
 }
 test('receipt dates are unique, chronological, validated, and retain the recorded day', () => {
@@ -67,3 +68,27 @@ for (const name of ['DonorsData', 'FamiliesData']) {
     await state.initCharts();
   });
 }
+test('dropoff excludes direct hampers from dates, selected-day totals, and combined-day series', async () => {
+  const state = stateFor(component('DropOff'));
+  const charts = {};
+  state.$Chartist = { Line: (selector, data) => { charts[selector] = data; } };
+  state.familiesData = [
+    { receiveStatus: 'hamper-received', receivedDate: '2026-12-04 10:00:00' },
+    { receiveStatus: 'direct-hamper', receivedDate: '2026-12-04 10:00:00' },
+    { receiveStatus: 'direct-hamper', receivedDate: '2026-12-05 11:00:00' },
+  ];
+  state.dateChosen = '20261204';
+  assert.deepEqual(Array.from(state.dateOptions), ['20261204']);
+  await state.initDropOffsChart();
+  await state.initAllDropOffsChart();
+  assert.equal(state.totalHampers, 1);
+  assert.equal(charts['#chartDropOffs'].series[0].reduce((sum, value) => sum + value, 0), 1);
+  assert.equal(charts['#chartAllDropOffs'].series.length, 1);
+  assert.equal(charts['#chartAllDropOffs'].series[0].reduce((sum, value) => sum + value, 0), 1);
+  state.familiesData = state.familiesData.filter(row => row.receiveStatus === 'direct-hamper');
+  assert.deepEqual(Array.from(state.dateOptions), []);
+  await state.initDropOffsChart();
+  await state.initAllDropOffsChart();
+  assert.equal(state.totalHampers, 0);
+  assert.equal(charts['#chartAllDropOffs'].series.length, 0);
+});
