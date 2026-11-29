@@ -11,6 +11,7 @@ import Stats from "src/pages/Dashboard/Dashboard/Stats.vue";
 
 // Reporting Pages
 
+import DirectCheck from "src/pages/Reporting/DirectCheck.vue";
 import ReportsDropOff from "src/pages/Reporting/DropOff.vue";
 import HamperData from "src/pages/Reporting/HamperData.vue";
 import MissingHamperLabels from "src/pages/Reporting/MissingHamperLabels.vue";
@@ -796,6 +797,11 @@ const routes = [
     component: DashboardLayout,
     redirect: "/reports/dropoff",
     children: [
+      {
+        path: "direct-check",
+        name: "DirectCheck",
+        component: DirectCheck,
+      },
       {
         path: "dropoff",
         name: "ReportsDropOff",
