@@ -42,7 +42,7 @@
 <script>
 import { defineComponent } from "vue";
 import { getHamperScreen } from "@/api/dashboard.api";
-import { getScannerCampaign } from "@/api/families.api";
+import { getScannerCampaign, listFamilies } from "@/api/families.api";
 
 export default defineComponent({
   computed: {
@@ -101,12 +101,21 @@ export default defineComponent({
         if (response.status !== 200 || !fields.every(field =>
           typeof counts?.[field] === "number" && Number.isFinite(counts[field]) && counts[field] >= 0
         )) return;
+        let awaiting = counts.hampersAwaiting;
+        // Older API deployments omit this count. Read the families rather than
+        // deriving awaiting from allocation confirmation, which is independent of receipt.
+        if (awaiting === undefined) {
+          const families = await listFamilies(campaignId);
+          if (families.status !== 200 || !Array.isArray(families.data)) return;
+          awaiting = families.data.filter(f => f.status !== "deleted" && !f.receiveStatus).length;
+        }
+        if (!Number.isSafeInteger(awaiting) || awaiting < 0) return;
         // Ignore late responses after navigation or unmounting.
         if (this.stopped || requestedCampaign !== (this.$route.params?.campaignId || "")) return;
         this.droppped = counts.hampersDropped;
         this.dropppedBags = counts.bagsDropped;
         this.direct = counts.hampersDirect;
-        this.pending = Math.max(0, counts.allocatedConfirmed - counts.hampersDropped - counts.hampersDirect);
+        this.pending = awaiting;
         this.campaignName = campaignName;
         this.hasStats = true;
         this.lastUpdated = Date.now();
