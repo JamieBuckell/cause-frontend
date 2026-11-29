@@ -8,8 +8,9 @@ function fixture(overrides = {}) {
   const calls = [];
   const component = vm.runInNewContext(source.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/^import .*;$/gm, '').replace('export default', 'component ='), {
     defineComponent: value => value,
+    listFamilies: overrides.families || (async () => ({ status: 200, data: Array.from({ length: 5 }, () => ({ status: 'allocated-confirmed' })) })),
     getScannerCampaign: overrides.campaign || (async () => ({ status: 200, data: { success: true, campaignId: 'CURRENT', campaignName: 'Current campaign' } })),
-    getHamperScreen: async id => { calls.push(id); return overrides.stats ? overrides.stats(id) : { status: 200, data: { hampersDropped: 12, bagsDropped: 30, hampersDirect: 3, allocatedConfirmed: 20 } }; },
+    getHamperScreen: async id => { calls.push(id); return overrides.stats ? overrides.stats(id) : { status: 200, data: { hampersDropped: 12, bagsDropped: 30, hampersDirect: 3, allocatedConfirmed: 20, hampersAwaiting: 5 } }; },
     setTimeout: (fn, delay) => { timers.push({ fn, delay }); return timers.length; },
     clearTimeout: () => {},
   });
@@ -31,6 +32,19 @@ test('explicit campaign override bypasses current campaign lookup', async () => 
   state.$route.params.campaignId = 'OVERRIDE';
   await state.refreshStats();
   assert.deepEqual(calls, ['OVERRIDE']);
+});
+test('awaiting includes all outstanding families independently of confirmation status', async () => {
+  const { state } = fixture({ stats: async () => ({ status: 200, data: { hampersDropped: 1120, bagsDropped: 3000, hampersDirect: 388, allocatedConfirmed: 1567, hampersAwaiting: 68 } }) });
+  await state.refreshStats();
+  assert.equal(state.pending, 68);
+});
+test('older APIs fall back to counting unreceived families, excluding deleted and direct records', async () => {
+  const { state } = fixture({
+    stats: async () => ({ status: 200, data: { hampersDropped: 2, bagsDropped: 3, hampersDirect: 1, allocatedConfirmed: 3 } }),
+    families: async () => ({ status: 200, data: [{ status: 'allocated-confirmed' }, { status: 'allocated-unconfirmed', receiveStatus: '' }, { status: 'deleted' }, { receiveStatus: 'hamper-received' }, { receiveStatus: 'direct-hamper' }] }),
+  });
+  await state.refreshStats();
+  assert.equal(state.pending, 2);
 });
 test('offline refresh preserves figures and timestamp and continues retrying', async () => {
   const { state, timers } = fixture({ stats: async () => { throw Error('Network Error'); } });
