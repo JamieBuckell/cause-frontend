@@ -964,7 +964,19 @@ export default {
       link.remove();
       /* */
     },
+    blockAllocatedChange(row) {
+      if (!this.userInGroup("admin") && row.allocatedTo && row.allocatedTo !== "unallocated") {
+        Swal.fire({
+          title: "Hamper locked",
+          text: "This hamper has been allocated to a donor and cannot be changed. Please contact an administrator.",
+          icon: "info",
+        });
+        return true;
+      }
+      return false;
+    },
     async handleEdit(i, r) {
+      if (this.blockAllocatedChange(r)) return;
       this.currentNominator = this.platformData.nominators.find(
         (n) => n.GSI2PK === r.nominatorId
       );
@@ -973,6 +985,7 @@ export default {
       // this.$router.push(`/donors/view/${r.requestId}`);
     },
     async handleDelete(i, r) {
+      if (this.blockAllocatedChange(r)) return;
       const updateRes = await deleteFamily(r.requestId);
       if (updateRes?.status != 200 && updateRes?.data?.messages) {
         this.messages = Object.keys(updateRes?.data?.messages).map((k) => ({
@@ -1095,6 +1108,7 @@ export default {
     },
     async saveFamilies(families) {
       const familyData = families.map((f) => ({
+        allocatedTo: f?.allocatedTo ?? "",
         requestId: f?.GSI2PK ?? "",
         organisationId: f?.GSI3PK,
         nominatorId: f?.GSI3SK,
@@ -1170,6 +1184,7 @@ export default {
         ])
       );
       this.tableData = familiesData.map((f) => ({
+        allocatedTo: f?.allocatedTo ?? "",
         requestId: f?.GSI2PK ?? "",
         allocatedTo: f?.allocatedTo ?? "",
         organisationId: f?.GSI3PK,
