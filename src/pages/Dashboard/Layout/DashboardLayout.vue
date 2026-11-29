@@ -186,6 +186,10 @@
               isRoute: false,
             }"
           ></sidebar-item>
+          <sidebar-item
+            v-if="checkRole('admin')"
+            :link="{ name: 'Check Outstanding Hampers', path: '/screens/outstanding-hampers' }"
+          ></sidebar-item>
         </sidebar-item>
 
         <sidebar-item

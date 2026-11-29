@@ -13,6 +13,7 @@ import Stats from "src/pages/Dashboard/Dashboard/Stats.vue";
 
 import DirectCheck from "src/pages/Reporting/DirectCheck.vue";
 import ReportsDropOff from "src/pages/Reporting/DropOff.vue";
+import OutstandingCheckIn from "src/pages/Reporting/OutstandingCheckIn.vue";
 import OutstandingHampers from "src/pages/Reporting/OutstandingHampers.vue";
 import HamperData from "src/pages/Reporting/HamperData.vue";
 import MissingHamperLabels from "src/pages/Reporting/MissingHamperLabels.vue";
@@ -797,6 +798,14 @@ const routes = [
   resetPasswordPage,
   changePasswordPage,
   lockPage,
+  {
+    path: "/screens/outstanding-hampers",
+    component: DashboardLayout,
+    meta: { requiresAuth: true },
+    children: [
+      { path: "", name: "OutstandingHamperCheckIn", component: OutstandingCheckIn, meta: { requiresAuth: true } },
+    ],
+  },
   {
     path: "/reports",
     component: DashboardLayout,
