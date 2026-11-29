@@ -113,6 +113,7 @@ const AcceptHamper = () => import("src/pages/Families/AcceptHamper.vue");
 const CheckHamper = () => import("src/pages/Families/CheckHamper.vue");
 const FixMembers = () => import("src/pages/Families/FixMembers.vue");
 
+const HamperNotesList = () => import("src/pages/Hampers/NotesList.vue");
 const HamperNotes = () => import("src/pages/Hampers/Notes.vue");
 const Hampers = () => import("src/pages/Hampers/List.vue");
 const UndeliveredHampers = () => import("src/pages/Hampers/Undelivered.vue");
@@ -426,6 +427,7 @@ let hampersMenu = {
   component: DashboardLayout,
   redirect: "/hampers/notes",
   children: [
+    { path: "notes/list", name: "View hamper notes", component: HamperNotesList, meta: { requiresAuth: true } },
     { path: "notes", name: "Add a note", component: HamperNotes, meta: { requiresAuth: true } },
     {
       path: "list",
