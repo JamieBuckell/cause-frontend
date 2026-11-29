@@ -83,9 +83,6 @@
           <sidebar-item
             :link="{ name: 'View All', path: '/families/list' }"
           ></sidebar-item>
-          <sidebar-item
-            :link="{ name: 'Hampers', path: '/hampers/list' }"
-          ></sidebar-item>
         </sidebar-item>
 
         <sidebar-item
@@ -95,6 +92,10 @@
           <sidebar-item
             :link="{ name: 'View All', path: '/donors' }"
           ></sidebar-item>
+        </sidebar-item>
+
+        <sidebar-item v-if="checkRole('admin')" :link="{ name: 'Hampers', icon: 'nc-icon nc-bag' }">
+          <sidebar-item :link="{ name: 'Add a note', path: '/hampers/notes' }"></sidebar-item>
         </sidebar-item>
 
         <sidebar-item

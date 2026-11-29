@@ -21,17 +21,44 @@
 
                 <div>
                   <p v-if="campaignId" class="text-center">
-                    Campaign: {{ campaignName || campaignId }} ({{ campaignId }})
+                    Campaign: {{ campaignName || campaignId }} ({{
+                      campaignId
+                    }})
                   </p>
                   <div v-if="!campaignId" class="text-center mb-3">
-                    <p>{{ campaignLoading ? 'Loading current campaign…' : 'Current campaign unavailable' }}</p>
-                    <button type="button" class="btn btn-info" :disabled="campaignLoading" @click="loadCampaign">Retry campaign</button>
+                    <p>
+                      {{
+                        campaignLoading
+                          ? "Loading current campaign…"
+                          : "Current campaign unavailable"
+                      }}
+                    </p>
+                    <button
+                      type="button"
+                      class="btn btn-info"
+                      :disabled="campaignLoading"
+                      @click="loadCampaign"
+                    >
+                      Retry campaign
+                    </button>
                   </div>
                   <div v-if="cameraError" class="text-center mb-3" role="alert">
                     <p>{{ cameraError }}</p>
-                    <button type="button" class="btn btn-info" @click="retryCamera">Retry camera</button>
+                    <button
+                      type="button"
+                      class="btn btn-info"
+                      @click="retryCamera"
+                    >
+                      Retry camera
+                    </button>
                   </div>
-                  <p v-if="cameraStarting && !cameraError" class="text-center" role="status">Starting camera… If prompted, allow camera access.</p>
+                  <p
+                    v-if="cameraStarting && !cameraError"
+                    class="text-center"
+                    role="status"
+                  >
+                    Starting camera… If prompted, allow camera access.
+                  </p>
                   <qrcode-stream
                     v-if="!cameraError && pageVisible"
                     ref="scanner"
@@ -58,12 +85,23 @@
                     <button
                       type="button"
                       class="btn btn-info"
-                      :disabled="cameraStarting || decoding || loading || submitting || !pageVisible"
+                      :disabled="
+                        cameraStarting ||
+                        decoding ||
+                        loading ||
+                        submitting ||
+                        !pageVisible
+                      "
                       @click="retryCamera"
-                    >Restart camera</button>
-                    <p class="small text-muted">If the picture stays blurry, move the phone slightly further away or restart the camera. Your entered details will be kept.</p>
+                    >
+                      Restart camera
+                    </button>
+                    <p class="small text-muted">
+                      If the picture stays blurry, move the phone slightly
+                      further away or restart the camera. Your entered details
+                      will be kept.
+                    </p>
                   </div>
-
 
                   <br />
                   <l-alert
@@ -72,6 +110,14 @@
                     :key="idx"
                   >
                     <span> {{ getErrorMessage(m) }}</span>
+                  </l-alert>
+
+                  <l-alert
+                    type="warning"
+                    v-for="(note, index) in notes"
+                    :key="'note-' + index"
+                  >
+                    <span style="white-space: pre-wrap">{{ note.text }}</span>
                   </l-alert>
 
                   <ValidationProvider
@@ -88,6 +134,7 @@
                       name="hamperId"
                       :disabled="loading || submitting || !campaignId"
                       v-model="hamperId"
+                      @input="notes = []"
                     >
                       <button
                         type="button"
@@ -170,7 +217,11 @@ import { FadeRenderTransition } from "src/components/index";
 import AuthLayout from "src/pages/Dashboard/Pages/AuthLayout.vue";
 import { extend } from "vee-validate";
 import { required, email, min } from "vee-validate/dist/rules";
-import { checkHamper, recieveHamper, getScannerCampaign } from "@/api/families.api";
+import {
+  checkHamper,
+  recieveHamper,
+  getScannerCampaign,
+} from "@/api/families.api";
 import { QrcodeStream } from "vue-qrcode-reader";
 import LAlert from "src/components/Alert";
 import Swal from "sweetalert2";
@@ -198,6 +249,7 @@ export default {
       pageVisible: !document.hidden,
       decoding: false,
       messages: [],
+      notes: [],
       submitting: false,
       camera: "auto",
       showScanConfirmation: false,
@@ -233,6 +285,7 @@ export default {
   },
   methods: {
     clearDetails() {
+      this.notes = [];
       this.familyUnitTotal = "";
       this.familyDynamic = "";
       this.donorName = "";
@@ -240,7 +293,7 @@ export default {
     },
     setMessages(data, fallback) {
       this.messages = data?.messages
-        ? Object.values(data.messages).map(error => ({ error }))
+        ? Object.values(data.messages).map((error) => ({ error }))
         : [{ error: fallback }];
     },
     async loadCampaign() {
@@ -251,13 +304,19 @@ export default {
       try {
         const { data } = await getScannerCampaign();
         if (!data?.success || !data.campaignId) {
-          this.setMessages(data, "Unable to load the current campaign. Please try again.");
+          this.setMessages(
+            data,
+            "Unable to load the current campaign. Please try again."
+          );
           return;
         }
         this.campaignId = data.campaignId;
         this.campaignName = data.campaignName;
       } catch (error) {
-        this.setMessages(null, "Unable to load the current campaign. Please check your connection and try again.");
+        this.setMessages(
+          null,
+          "Unable to load the current campaign. Please check your connection and try again."
+        );
       } finally {
         this.campaignLoading = false;
       }
@@ -271,33 +330,52 @@ export default {
       const hamperId = this.hamperId.trim().toUpperCase();
       this.hamperId = hamperId;
       try {
-        const { data } = await checkHamper({ hamperId, expectedCampaignId: this.campaignId });
+        const { data } = await checkHamper({
+          hamperId,
+          expectedCampaignId: this.campaignId,
+        });
         // Ignore a response if the input changed while the request was running.
         if (this.hamperId !== hamperId) return false;
         if (data?.hamperId) {
+          this.notes = data.notes ?? [];
           this.hamperId = data.hamperId;
-          this.numberOfBags = Number(data.bagsReceived) > 0 ? data.bagsReceived : "";
+          this.numberOfBags =
+            Number(data.bagsReceived) > 0 ? data.bagsReceived : "";
           this.familyUnitTotal = data.familyUnitTotal ?? "";
           this.familyDynamic = data.familyDynamic ?? "";
           this.donorName = data.donor?.name ?? "";
           this.donorCompany = data.donor?.company ?? "";
         }
         if (!data?.success) {
-          this.setMessages(data, "Unable to check this hamper. Please try again.");
+          this.setMessages(
+            data,
+            "Unable to check this hamper. Please try again."
+          );
           return false;
         }
         return true;
       } catch (error) {
-        this.setMessages(null, "Unable to check this hamper. Please check your connection and try again.");
+        this.setMessages(
+          null,
+          "Unable to check this hamper. Please check your connection and try again."
+        );
         return false;
       } finally {
         this.loading = false;
       }
     },
     async recieveHamper() {
-      if (this.submitting || this.loading || this.decoding || !this.campaignId) return;
-      if (!this.hamperId.trim() || !Number.isInteger(Number(this.numberOfBags)) || Number(this.numberOfBags) <= 0) {
-        this.setMessages(null, "Enter a Hamper ID and a positive whole number of bags.");
+      if (this.submitting || this.loading || this.decoding || !this.campaignId)
+        return;
+      if (
+        !this.hamperId.trim() ||
+        !Number.isInteger(Number(this.numberOfBags)) ||
+        Number(this.numberOfBags) <= 0
+      ) {
+        this.setMessages(
+          null,
+          "Enter a Hamper ID and a positive whole number of bags."
+        );
         return;
       }
       this.submitting = true;
@@ -310,15 +388,25 @@ export default {
           expectedCampaignId: this.campaignId,
         });
         if (!data?.success) {
-          this.setMessages(data, "Unable to receive this hamper. Please try again.");
+          this.setMessages(
+            data,
+            "Unable to receive this hamper. Please try again."
+          );
           return;
         }
         this.hamperId = "";
         this.numberOfBags = "";
         this.clearDetails();
-        await Swal.fire({ title: "Hamper successfully received", timer: 2000, showConfirmButton: false });
+        await Swal.fire({
+          title: "Hamper successfully received",
+          timer: 2000,
+          showConfirmButton: false,
+        });
       } catch (error) {
-        this.setMessages(null, "Unable to confirm receipt. Please check the hamper before trying again.");
+        this.setMessages(
+          null,
+          "Unable to confirm receipt. Please check the hamper before trying again."
+        );
       } finally {
         this.submitting = false;
         this.camera = "auto";
@@ -335,19 +423,25 @@ export default {
           const track = video?.srcObject?.getVideoTracks()[0];
           try {
             if (track?.getCapabilities?.().focusMode?.includes("continuous")) {
-              await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+              await track.applyConstraints({
+                advanced: [{ focusMode: "continuous" }],
+              });
             }
-          } catch (_) { /* The camera can still scan using its default focus. */ }
+          } catch (_) {
+            /* The camera can still scan using its default focus. */
+          }
         }
       } catch (error) {
         if (attempt !== this.cameraInitAttempt) return;
-        this.cameraError = "Unable to start the camera. Check camera permissions, then retry or enter the Hamper ID below.";
+        this.cameraError =
+          "Unable to start the camera. Check camera permissions, then retry or enter the Hamper ID below.";
       } finally {
         if (attempt === this.cameraInitAttempt) this.cameraStarting = false;
       }
     },
     retryCamera() {
-      if (this.decoding || this.loading || this.submitting || !this.pageVisible) return;
+      if (this.decoding || this.loading || this.submitting || !this.pageVisible)
+        return;
       this.cameraInitAttempt += 1;
       this.cameraStarting = true;
       this.cameraError = "";
@@ -362,7 +456,8 @@ export default {
       this.cameraStarting = this.pageVisible && !this.cameraError;
     },
     async onDecode(content) {
-      if (this.decoding || this.loading || this.submitting || !this.campaignId) return;
+      if (this.decoding || this.loading || this.submitting || !this.campaignId)
+        return;
       this.decoding = true;
       this.camera = "off";
       this.hamperId = content;
@@ -422,7 +517,10 @@ export default {
     color: #fff;
     padding: 7px 15px;
     border: 0;
-    &:disabled { opacity: 0.6; cursor: default; }
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
 
     &:hover {
       cursor: pointer;
