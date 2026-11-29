@@ -73,3 +73,5 @@ export const getUndelivereDonors = async (campaignId) =>
 
 export const getScannerCampaign = async () =>
   await httpClient.get(`/hampers/current-campaign`, { skipNetworkErrorRedirect: true, timeout: 20000 });
+
+export const hamperNotes = async (body) => await httpClient.post(`/hampers/notes`, body);
