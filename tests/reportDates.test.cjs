@@ -6,10 +6,11 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '../src/pages/Reporting');
 const helpers = vm.runInNewContext(fs.readFileSync(path.join(root, 'reportDates.js'), 'utf8').replace('export function', 'function') + '\n({ getReceivedDates })');
 const { getReceivedDates } = helpers;
+const dropoffStats = vm.runInNewContext(fs.readFileSync(path.join(root, 'dropoffStats.js'), 'utf8').replace(/export function/g, 'function') + '\n({ receiptTime, timeLabel, timeBounds, periodCounts })');
 function component(name, overrides = {}) {
   const source = fs.readFileSync(path.join(root, name + '.vue'), 'utf8').split('<script>')[1].split('</script>')[0];
   return vm.runInNewContext(source.replace(/^import .*;$/gm, '').replace('export default', 'component ='), {
-    getReceivedDates, Select: { name: 'Select' }, Option: { name: 'Option' }, BagsChart: {}, ...overrides,
+    ...dropoffStats, getReceivedDates, Select: { name: 'Select' }, Option: { name: 'Option' }, BagsChart: {}, ...overrides,
   });
 }
 function stateFor(page) {

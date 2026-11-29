@@ -91,11 +91,20 @@ export default {
       return statuses[this.hamper.status] || this.hamper.status || 'Unallocated';
     },
   },
+  mounted() { this.openFromRoute(); },
   watch: {
+    '$route.query.hamperId'() { this.openFromRoute(); },
     campaignId() { this.hamper = null; this.note = ''; this.error = ''; this.saved = ''; this.editingId = ''; this.removingId = ''; },
     hamperId() { this.hamper = null; this.note = ''; this.saved = ''; this.editingId = ''; this.removingId = ''; },
   },
   methods: {
+    async openFromRoute() {
+      const id = this.$route.query.hamperId;
+      if (typeof id !== 'string' || !id.trim()) return;
+      this.hamperId = id;
+      await this.$nextTick();
+      await this.search();
+    },
     contactName(value) { return [value.firstName, value.lastName].filter(Boolean).join(' ') || 'Name not recorded'; },
     date(value) {
       const date = new Date(value);
