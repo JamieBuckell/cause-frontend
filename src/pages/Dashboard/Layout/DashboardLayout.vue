@@ -206,6 +206,10 @@
           ></sidebar-item>
           <sidebar-item
             v-if="checkRole('admin')"
+            :link="{ name: 'Outstanding Hampers', path: '/reports/outstanding-hampers', isRoute: false }"
+          ></sidebar-item>
+          <sidebar-item
+            v-if="checkRole('admin')"
             :link="{ name: 'Direct Check', path: '/reports/direct-check', isRoute: false }"
           ></sidebar-item>
           <sidebar-item
